@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../services/api.js";
+import ThemeToggle from "../components/ThemeToggle.jsx";
 import AdminLogin from "../components/admin/AdminLogin.jsx";
 import AdminDashboard from "../components/admin/AdminDashboard.jsx";
 import ProfileManager from "../components/admin/ProfileManager.jsx";
@@ -161,9 +162,12 @@ export default function AdminPage() {
             <Menu size={20} />
           </button>
           <span className="admin-topbar-title">Portfolio Content Manager</span>
-          <Link to="/" className="btn-admin-secondary" target="_blank" rel="noreferrer">
-            View Live Site <ExternalLink size={14} />
-          </Link>
+          <div className="admin-topbar-actions">
+            <ThemeToggle />
+            <Link to="/" className="btn-admin-secondary" target="_blank" rel="noreferrer">
+              View Live Site <ExternalLink size={14} />
+            </Link>
+          </div>
         </header>
 
         <main className="admin-content">{renderPanel()}</main>

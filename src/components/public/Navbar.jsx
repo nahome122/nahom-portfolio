@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Download, Menu, X } from "lucide-react";
 import BrandLogo from "../BrandLogo.jsx";
+import ThemeToggle from "../ThemeToggle.jsx";
 import { api } from "../../services/api.js";
 
 const NAV_ITEMS = [
@@ -31,16 +32,6 @@ export default function Navbar({ hasCv }) {
       <div className="topbar">
         <BrandLogo onClick={closeMenu} />
 
-        <button
-          type="button"
-          className="menu-toggle"
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((prev) => !prev)}
-        >
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
-
         <nav className={menuOpen ? "nav-links nav-open" : "nav-links"} aria-label="Primary">
           {NAV_ITEMS.map((item) => (
             <a key={item.label} href={item.href} onClick={closeMenu}>
@@ -64,6 +55,19 @@ export default function Navbar({ hasCv }) {
             </span>
           )}
         </nav>
+
+        <div className="topbar-controls">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -288,13 +288,23 @@ async function seedInitialData() {
   // 1. Admin user from environment variables (never hardcoded in frontend)
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD?.trim();
-  const existingAdmins = await queryAll("SELECT id, email FROM admin_users");
-
-  if (existingAdmins.length === 0 && adminEmail && adminPassword) {
-    await execute(
-      "INSERT INTO admin_users (email, password_hash) VALUES ($1, $2)",
-      [adminEmail, hashPassword(adminPassword)]
+  if (adminEmail && adminPassword) {
+    const existingByEmail = await queryOne(
+      "SELECT id FROM admin_users WHERE email = $1",
+      [adminEmail]
     );
+    const passwordHash = hashPassword(adminPassword);
+    if (existingByEmail) {
+      await execute("UPDATE admin_users SET password_hash = $1 WHERE id = $2", [
+        passwordHash,
+        existingByEmail.id,
+      ]);
+    } else {
+      await execute(
+        "INSERT INTO admin_users (email, password_hash) VALUES ($1, $2)",
+        [adminEmail, passwordHash]
+      );
+    }
   }
 
   // 2. Portfolio profile

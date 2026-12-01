@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, ArrowLeft, Lock, LogIn } from "lucide-react";
 import { api } from "../../services/api.js";
+import ThemeToggle from "../ThemeToggle.jsx";
 
 export default function AdminLogin({ onSuccess }) {
   const [email, setEmail] = useState("");
@@ -32,9 +33,12 @@ export default function AdminLogin({ onSuccess }) {
   return (
     <div className="admin-login-shell">
       <div className="admin-login-card">
-        <Link to="/" className="back-home-link">
-          <ArrowLeft size={15} /> Back to Portfolio
-        </Link>
+        <div className="login-top-row">
+          <Link to="/" className="back-home-link">
+            <ArrowLeft size={15} /> Back to Portfolio
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="login-header">
           <div className="login-badge">
