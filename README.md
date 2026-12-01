@@ -1,60 +1,65 @@
-# Nahom Eshetu — React Developer Portfolio
+# Nahom Eshetu — Full-Stack Developer Portfolio
 
-A responsive personal portfolio built with React, Vite, CSS, and Lucide icons.
+A full-stack personal developer portfolio and private Content Management System (`/admin`) built with **React**, **React Router**, **CSS3**, **Node.js**, **Express**, and **PostgreSQL / Supabase**, ready for **Vercel** deployment.
 
-## Requirements
-- Node.js LTS
-- npm
-- VS Code (recommended)
+## Features
 
-## 1. Open the project
-Extract the ZIP file, then open the `react-developer-portfolio` folder in VS Code.
+### Public Portfolio (`/`)
+- **Responsive Navigation** with mobile drawer and live **Download CV** action.
+- **Hero Section** with profile photo, availability indicator, role summary, social links, and CV download.
+- **About Me** with biography, educational background, development interests, career goals, and dynamic statistics.
+- **Work Experience** timeline with organization, position, employment type, dates, responsibilities, and technologies.
+- **Technical Skills** organized into 5 categories (*Frontend Development*, *Backend Development*, *Database*, *Programming Languages*, *Tools and Technologies*) with icons and proficiency indicators.
+- **Selected Projects** with category filters (*All*, *Featured*, *Web*, *Mobile*), project images, technologies, live demo, and GitHub links.
+- **Certificates** showcase with certificate previews, issuing organization, issue date, and verification links.
+- **Contact Section** with Email, WhatsApp, GitHub, LinkedIn, and a validated contact form persisted to the database.
 
-## 2. Install dependencies
-Open the VS Code terminal in the project folder and run:
+### Private Admin Panel (`/admin`)
+- Protected by backend authentication (`HttpOnly` JWT session cookies, `scrypt` password hashing).
+- **Dashboard** displaying live database counts (projects, skills, certificates, experience records, and unread messages).
+- **Profile Management** (name, title, availability, bio, education, interests, goals, profile photo upload, social links).
+- **CV Management** (upload, replace, delete, and test public download).
+- **Projects, Skills, Experience & Certificates CRUD** with image uploads and delete confirmations.
+- **Contact & Inbox Management** (update public contact links and read/delete visitor messages).
 
-```bash
-npm install
-```
+## Local Development
 
-## 3. Run locally
-```bash
-npm run dev
-```
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-Open the local URL shown by Vite, usually `http://localhost:5173`.
+2. **Configure environment variables**
+   Copy `.env.example` to `.env` and fill in your values:
+   ```bash
+   cp .env.example .env
+   ```
+   Set at minimum `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `JWT_SECRET`.
+   - Leave `DATABASE_URL` empty in local development to use the built-in local SQLite database (`data/portfolio.db`), or set `DATABASE_URL` to connect directly to **PostgreSQL / Supabase**.
 
-## 4. Customize your information
-Open `src/App.jsx` and update:
-- Intro text and biography
-- Skills list
-- Project titles, descriptions, tags, and links
-- GitHub and LinkedIn URLs
-- Contact email: replace `your-email@example.com` with your real email
+3. **Run frontend and backend together**
+   ```bash
+   npm run dev
+   ```
+   - Public site: `http://localhost:5173`
+   - Admin panel: `http://localhost:5173/admin`
+   - Express API: `http://localhost:5000`
 
-The education bureau GitHub link is prefilled as `https://github.com/nahome122/education-bureau`. Change it if your repository URL differs.
+## Production Deployment (Vercel + Supabase)
 
-## 5. Test the production build
-```bash
-npm run build
-```
-Vite creates the deployable site in the `dist` folder.
-
-## 6. Deploy to Vercel
-1. Push this project to a GitHub repository.
-2. Sign in to Vercel with GitHub.
-3. Select **Add New → Project** and import the portfolio repository.
-4. Keep the framework preset as **Vite**.
-5. Set the root directory to `./` if `package.json` is at the repository root.
-6. Build command: `npm run build`
-7. Output directory: `dist`
-8. Click **Deploy**.
-
-After deployment, future pushes to the connected GitHub branch trigger automatic deployments.
-
-## Notes
-- No backend or database is needed for this static portfolio.
-- The email button opens the visitor's email application. Replace the placeholder email.
-- LinkedIn currently points to the LinkedIn homepage; replace it with your profile URL.
-- Google Fonts are loaded online. The site still uses fallback fonts if they are unavailable.
-# nahom-portfolio
+1. Create a **Supabase** project and obtain:
+   - `DATABASE_URL` (PostgreSQL connection string from *Project Settings -> Database*)
+   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (for persistent image and CV uploads in Supabase Storage)
+2. Optionally run `supabase/schema.sql` in the Supabase SQL Editor (tables are also auto-created on first API request).
+3. Push this repository to **GitHub** and import it into **Vercel**.
+4. Configure the following Environment Variables in **Vercel Project Settings**:
+   - `NODE_ENV=production`
+   - `DATABASE_URL`
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `SUPABASE_MEDIA_BUCKET=portfolio-media`
+   - `SUPABASE_CV_BUCKET=portfolio-cv`
+   - `ADMIN_EMAIL`
+   - `ADMIN_PASSWORD`
+   - `JWT_SECRET`
+5. Deploy (`vercel.json` automatically builds `dist/` and routes `/api/*` to the Express serverless function in `api/index.js`).
