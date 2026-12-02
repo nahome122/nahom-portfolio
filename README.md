@@ -63,3 +63,10 @@ A full-stack personal developer portfolio and private Content Management System 
    - `ADMIN_PASSWORD`
    - `JWT_SECRET`
 5. Deploy (`vercel.json` automatically builds `dist/` and routes `/api/*` to the Express serverless function in `api/index.js`).
+
+### Contact form email (EmailJS)
+
+1. In EmailJS, create an email service and a template. Set the template's **To Email** to `{{to_email}}`, **Reply To** to `{{reply_to}}`, **Subject** to `{{subject}}`, and include `{{from_name}}`, `{{from_email}}`, `{{subject}}`, and `{{message}}` in the email body. Connect the template to the email service's verified sender.
+2. Set `CONTACT_EMAIL=nahomeshetu674@gmail.com` and the `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, and `EMAILJS_PUBLIC_KEY` environment variables in `.env` for local development and in Vercel for each deployment environment. `EMAILJS_PRIVATE_KEY` is optional and must remain server-side.
+3. Keep all EmailJS variables out of `VITE_*` variables. The form includes a server-validated honeypot for basic bot protection; stronger CAPTCHA protection requires adding a CAPTCHA widget and sending its token with the request.
+4. The form sends email through the server and separately archives successfully delivered messages in the admin inbox. If EmailJS is not configured or delivery fails, the form reports an error instead of claiming success.

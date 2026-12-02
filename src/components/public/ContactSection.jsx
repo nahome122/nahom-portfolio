@@ -1,5 +1,14 @@
-import { useState } from "react";
-import { CheckCircle2, AlertCircle, Github, Linkedin, Mail, MessageCircle, Send } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  CheckCircle2,
+  AlertCircle,
+  Github,
+  Linkedin,
+  LoaderCircle,
+  Mail,
+  MessageCircle,
+  Send,
+} from "lucide-react";
 import { api } from "../../services/api.js";
 
 function buildWhatsAppHref(whatsapp) {
@@ -11,43 +20,60 @@ function buildWhatsAppHref(whatsapp) {
 }
 
 export default function ContactSection({ profile }) {
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "", website: "" });
   const [status, setStatus] = useState({ type: "idle", text: "" });
   const [submitting, setSubmitting] = useState(false);
+  const submissionLock = useRef(false);
 
   const whatsappHref = buildWhatsAppHref(profile?.whatsapp);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (submissionLock.current) return;
     setStatus({ type: "idle", text: "" });
 
-    if (form.name.trim().length < 2) {
+    if (form.name.trim().length < 2 || form.name.trim().length > 100) {
       setStatus({ type: "error", text: "Please enter your full name." });
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    if (form.email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       setStatus({ type: "error", text: "Please enter a valid email address." });
       return;
     }
-    if (form.message.trim().length < 10) {
-      setStatus({ type: "error", text: "Message should be at least 10 characters long." });
+    if (form.subject.trim().length > 160) {
+      setStatus({ type: "error", text: "Subject must be 160 characters or fewer." });
+      return;
+    }
+    if (form.message.trim().length < 10 || form.message.trim().length > 5000) {
+      setStatus({ type: "error", text: "Message should be between 10 and 5000 characters long." });
       return;
     }
 
+    submissionLock.current = true;
     setSubmitting(true);
     try {
+      console.info("[contact] Submitting contact form.");
       const res = await api.sendContactMessage(form);
+      if (res?.ok !== true || typeof res.message !== "string" || !res.message.trim()) {
+        throw new Error("The server did not confirm email delivery. Please try again later.");
+      }
+
+      console.info("[contact] Server confirmed email delivery.");
       setStatus({
         type: "success",
-        text: res?.message || "Your message has been sent successfully.",
+        text: [res.message, res.warning].filter(Boolean).join(" "),
       });
-      setForm({ name: "", email: "", subject: "", message: "" });
+      setForm({ name: "", email: "", subject: "", message: "", website: "" });
     } catch (err) {
+      console.error("[contact] Submission failed.", {
+        status: Number.isInteger(err?.status) ? err.status : "network-or-response",
+      });
       setStatus({
         type: "error",
         text: err.message || "Failed to send message. Please try again.",
       });
     } finally {
+      submissionLock.current = false;
       setSubmitting(false);
     }
   }
@@ -113,6 +139,19 @@ export default function ContactSection({ profile }) {
         <form className="contact-form-card" onSubmit={handleSubmit} noValidate>
           <h3>Send a message</h3>
 
+          <div className="contact-honeypot" aria-hidden="true">
+            <label htmlFor="contact-website">Leave this field empty</label>
+            <input
+              id="contact-website"
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={form.website}
+              onChange={(e) => setForm({ ...form, website: e.target.value })}
+            />
+          </div>
+
           <div className="form-row-2">
             <label className="field-group">
               <span>Your Name *</span>
@@ -120,6 +159,7 @@ export default function ContactSection({ profile }) {
                 type="text"
                 name="name"
                 placeholder="John Doe"
+                maxLength={100}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 required
@@ -132,6 +172,7 @@ export default function ContactSection({ profile }) {
                 type="email"
                 name="email"
                 placeholder="john@company.com"
+                maxLength={254}
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 required
@@ -145,6 +186,7 @@ export default function ContactSection({ profile }) {
               type="text"
               name="subject"
               placeholder="Project inquiry or job opportunity"
+              maxLength={160}
               value={form.subject}
               onChange={(e) => setForm({ ...form, subject: e.target.value })}
             />
@@ -156,6 +198,7 @@ export default function ContactSection({ profile }) {
               name="message"
               rows={5}
               placeholder="Tell me about your project, role, or timeline..."
+              maxLength={5000}
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
               required
@@ -176,9 +219,18 @@ export default function ContactSection({ profile }) {
             </div>
           )}
 
-          <button type="submit" className="button button-primary form-submit-btn" disabled={submitting}>
+          <button
+            type="submit"
+            className="button button-primary form-submit-btn"
+            disabled={submitting}
+            aria-busy={submitting}
+          >
             {submitting ? "Sending..." : "Send Message"}
-            <Send size={15} />
+            {submitting ? (
+              <LoaderCircle size={15} className="contact-submit-spinner" aria-hidden="true" />
+            ) : (
+              <Send size={15} />
+            )}
           </button>
         </form>
       </div>

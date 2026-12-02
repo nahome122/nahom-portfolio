@@ -47,6 +47,7 @@ if (fs.existsSync(uploadsDir)) {
 
 // Ensure DB tables & seed exist before any API request (essential for Vercel serverless)
 app.use("/api", async (_req, res, next) => {
+  if (_req.method === "POST" && _req.path === "/contact") return next();
   try {
     await ensureDbReady();
     // Dynamically serve uploads directory in local dev if created after boot
@@ -302,34 +303,106 @@ app.get("/api/cv/download", async (_req, res) => {
 });
 
 app.post("/api/contact", async (req, res) => {
+  const senderName = String(req.body?.name || "").trim();
+  const senderEmail = String(req.body?.email || "").trim();
+  const subject = String(req.body?.subject || "").trim();
+  const message = String(req.body?.message || "").trim();
+  const honeypot = String(req.body?.website || "").trim();
+
+  if (honeypot) {
+    return res.status(400).json({ error: "Unable to send your message." });
+  }
+  if (senderName.length < 2 || senderName.length > 100) {
+    return res.status(400).json({ error: "Please enter a name between 2 and 100 characters." });
+  }
+  if (senderEmail.length > 254 || !isValidEmail(senderEmail)) {
+    return res.status(400).json({ error: "Please enter a valid email address." });
+  }
+  if (subject.length > 160) {
+    return res.status(400).json({ error: "Subject must be 160 characters or fewer." });
+  }
+  if (message.length < 10 || message.length > 5000) {
+    return res.status(400).json({ error: "Please write a message between 10 and 5000 characters." });
+  }
+
+  const serviceId = process.env.EMAILJS_SERVICE_ID?.trim();
+  const templateId = process.env.EMAILJS_TEMPLATE_ID?.trim();
+  const publicKey = process.env.EMAILJS_PUBLIC_KEY?.trim();
+  const missingEmailJsConfig = [
+    ["EMAILJS_SERVICE_ID", serviceId],
+    ["EMAILJS_TEMPLATE_ID", templateId],
+    ["EMAILJS_PUBLIC_KEY", publicKey],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  if (missingEmailJsConfig.length) {
+    console.error("[contact] Missing EmailJS configuration:", missingEmailJsConfig);
+    return res.status(503).json({
+      error: "The contact email service is not configured. Please contact me by email instead.",
+    });
+  }
+
+  const payload = {
+    service_id: serviceId,
+    template_id: templateId,
+    user_id: publicKey,
+    template_params: {
+      to_email: process.env.CONTACT_EMAIL?.trim() || "nahomeshetu674@gmail.com",
+      from_name: senderName,
+      from_email: senderEmail,
+      reply_to: senderEmail,
+      subject,
+      message,
+    },
+  };
+  const privateKey = process.env.EMAILJS_PRIVATE_KEY?.trim();
+  if (privateKey) payload.accessToken = privateKey;
+
+  let emailResponse;
   try {
-    const senderName = String(req.body?.name || "").trim();
-    const senderEmail = String(req.body?.email || "").trim();
-    const subject = String(req.body?.subject || "").trim();
-    const message = String(req.body?.message || "").trim();
+    console.info("[contact] Sending contact message to EmailJS.");
+    emailResponse = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (err) {
+    console.error("[contact] EmailJS transport failed.", {
+      name: err instanceof Error ? err.name : "UnknownError",
+    });
+    return res.status(502).json({
+      error: "Unable to deliver your message right now. Please try again later.",
+    });
+  }
 
-    if (senderName.length < 2) {
-      return res.status(400).json({ error: "Please enter your name (at least 2 characters)." });
-    }
-    if (!isValidEmail(senderEmail)) {
-      return res.status(400).json({ error: "Please enter a valid email address." });
-    }
-    if (message.length < 10) {
-      return res.status(400).json({ error: "Please write a message of at least 10 characters." });
-    }
+  if (!emailResponse.ok) {
+    console.error(`[contact] EmailJS rejected the message (HTTP ${emailResponse.status}).`);
+    return res.status(502).json({
+      error: "Unable to deliver your message right now. Please try again later.",
+    });
+  }
+  console.info("[contact] EmailJS accepted the contact message.");
 
+  try {
+    await ensureDbReady();
     await execute(
       "INSERT INTO contact_messages (sender_name, sender_email, subject, message) VALUES ($1, $2, $3, $4)",
       [senderName, senderEmail, subject, message]
     );
-
     return res.status(201).json({
       ok: true,
-      message: "Your message has been received. Thank you for reaching out!",
+      message: "Message sent successfully!",
     });
   } catch (err) {
-    console.error("[contact] POST error:", err);
-    return res.status(500).json({ error: "Unable to send your message right now." });
+    console.error("[contact] Email delivered, but inbox archival failed.", {
+      name: err instanceof Error ? err.name : "UnknownError",
+    });
+    return res.status(201).json({
+      ok: true,
+      message: "Message sent successfully!",
+      warning: "It could not be saved to the admin inbox.",
+    });
   }
 });
 
