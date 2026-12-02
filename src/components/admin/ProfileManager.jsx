@@ -40,8 +40,9 @@ export default function ProfileManager() {
     setUploadingPhoto(true);
     try {
       const uploaded = await api.uploadImage(file, "profile");
+      await api.updateProfile({ profile_photo_url: uploaded.url });
       setForm((prev) => ({ ...prev, profile_photo_url: uploaded.url }));
-      setFeedback({ type: "success", text: "Profile photo uploaded. Click Save Profile to apply." });
+      setFeedback({ type: "success", text: "Profile photo uploaded and published." });
     } catch (err) {
       setFeedback({ type: "error", text: err.message || "Photo upload failed." });
     } finally {
@@ -104,7 +105,7 @@ export default function ProfileManager() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   onChange={handlePhotoUpload}
-                  disabled={uploadingPhoto}
+                  disabled={uploadingPhoto || saving}
                   hidden
                 />
               </label>
@@ -268,7 +269,7 @@ export default function ProfileManager() {
         )}
 
         <div className="form-footer-actions">
-          <button type="submit" className="button button-primary" disabled={saving}>
+          <button type="submit" className="button button-primary" disabled={saving || uploadingPhoto}>
             <Save size={15} />
             {saving ? "Saving..." : "Save Profile"}
           </button>

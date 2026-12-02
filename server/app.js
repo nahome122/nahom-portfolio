@@ -556,12 +556,16 @@ app.put("/api/admin/profile", requireAuth, async (req, res) => {
     }
 
     const overrideRaw = req.body?.completed_projects_override;
-    const completedProjectsOverride =
-      overrideRaw === "" || overrideRaw === null || overrideRaw === undefined
-        ? null
-        : Number.isFinite(Number(overrideRaw))
+    let completedProjectsOverride;
+    if (overrideRaw === undefined) {
+      completedProjectsOverride = existing.completed_projects_override ?? null;
+    } else if (overrideRaw === "" || overrideRaw === null) {
+      completedProjectsOverride = null;
+    } else {
+      completedProjectsOverride = Number.isFinite(Number(overrideRaw))
         ? Number(overrideRaw)
         : null;
+    }
 
     await execute(
       `UPDATE portfolio_profile SET
