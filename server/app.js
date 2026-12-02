@@ -339,6 +339,7 @@ app.post("/api/contact", async (req, res) => {
     console.error("[contact] Missing EmailJS configuration:", missingEmailJsConfig);
     return res.status(503).json({
       error: "The contact email service is not configured. Please contact me by email instead.",
+      code: "EMAILJS_CONFIG_MISSING",
     });
   }
 
@@ -373,6 +374,7 @@ app.post("/api/contact", async (req, res) => {
     });
     return res.status(502).json({
       error: "Unable to deliver your message right now. Please try again later.",
+      code: "EMAILJS_TRANSPORT_FAILED",
     });
   }
 
@@ -380,6 +382,7 @@ app.post("/api/contact", async (req, res) => {
     console.error(`[contact] EmailJS rejected the message (HTTP ${emailResponse.status}).`);
     return res.status(502).json({
       error: "Unable to deliver your message right now. Please try again later.",
+      code: `EMAILJS_HTTP_${emailResponse.status}`,
     });
   }
   console.info("[contact] EmailJS accepted the contact message.");

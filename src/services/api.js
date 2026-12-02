@@ -22,6 +22,7 @@ async function request(url, options = {}) {
     const message = data?.error || `Request failed (${response.status})`;
     const error = new Error(message);
     error.status = response.status;
+    if (typeof data?.code === "string") error.code = data.code;
     throw error;
   }
 

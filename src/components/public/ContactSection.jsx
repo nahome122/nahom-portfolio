@@ -67,6 +67,7 @@ export default function ContactSection({ profile }) {
     } catch (err) {
       console.error("[contact] Submission failed.", {
         status: Number.isInteger(err?.status) ? err.status : "network-or-response",
+        code: typeof err?.code === "string" ? err.code : "UNSPECIFIED",
       });
       setStatus({
         type: "error",
