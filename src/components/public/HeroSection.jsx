@@ -11,6 +11,7 @@ export default function HeroSection({ profile }) {
   const availabilityText = profile?.availability_text || "OPEN TO OPPORTUNITIES";
   const isAvailable = profile?.is_available !== false;
   const hasCv = Boolean(profile?.cv_url);
+  const hasProfilePhoto = Boolean(profile?.profile_photo_url);
 
   return (
     <section className="hero section-wrap" id="home">
@@ -75,9 +76,9 @@ export default function HeroSection({ profile }) {
         </div>
       </div>
 
-      <div className="hero-visual">
-        <div className="portrait-frame">
-          {profile?.profile_photo_url ? (
+      <div className={`hero-visual${hasProfilePhoto ? " hero-visual-photo" : ""}`}>
+        <div className={`portrait-frame${hasProfilePhoto ? " portrait-frame-photo" : ""}`}>
+          {hasProfilePhoto ? (
             <img
               src={profile.profile_photo_url}
               alt={`${name} — ${title}`}
