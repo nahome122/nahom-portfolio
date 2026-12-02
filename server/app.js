@@ -379,10 +379,31 @@ app.post("/api/contact", async (req, res) => {
   }
 
   if (!emailResponse.ok) {
-    console.error(`[contact] EmailJS rejected the message (HTTP ${emailResponse.status}).`);
+    let responseText = "";
+    try {
+      responseText = await emailResponse.text();
+    } catch (err) {
+      console.error("[contact] Could not read the EmailJS rejection response.", {
+        name: err instanceof Error ? err.name : "UnknownError",
+      });
+    }
+
+    const responseSummary = responseText.toLowerCase();
+    let errorCode = `EMAILJS_HTTP_${emailResponse.status}`;
+    if (/\b(origin|domain|referer|referrer)\b/.test(responseSummary)) {
+      errorCode = "EMAILJS_ORIGIN_RESTRICTED";
+    } else if (/(public key|private key|access.?token|unauthori[sz]ed|user.?id|credential)/.test(responseSummary)) {
+      errorCode = "EMAILJS_AUTH_REJECTED";
+    } else if (/\b(template|service)\b/.test(responseSummary)) {
+      errorCode = "EMAILJS_RESOURCE_REJECTED";
+    }
+    console.error("[contact] EmailJS rejected the message.", {
+      status: emailResponse.status,
+      code: errorCode,
+    });
     return res.status(502).json({
       error: "Unable to deliver your message right now. Please try again later.",
-      code: `EMAILJS_HTTP_${emailResponse.status}`,
+      code: errorCode,
     });
   }
   console.info("[contact] EmailJS accepted the contact message.");
