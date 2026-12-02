@@ -359,12 +359,24 @@ app.post("/api/contact", async (req, res) => {
   const privateKey = process.env.EMAILJS_PRIVATE_KEY?.trim();
   if (privateKey) payload.accessToken = privateKey;
 
+  const configuredOrigins = process.env.CLIENT_URL?.split(",").map((origin) => origin.trim()) || [];
+  const requestOrigin = String(req.get("origin") || "").trim();
+  const productionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const productionOrigin = productionUrl
+    ? `${productionUrl.startsWith("http") ? "" : "https://"}${productionUrl}`
+    : null;
+  const emailJsOrigin = configuredOrigins.includes(requestOrigin)
+    ? requestOrigin
+    : productionOrigin ||
+      configuredOrigins.find((origin) => origin.startsWith("https://")) ||
+      "https://nahom-portfolio-sjm4.vercel.app";
+
   let emailResponse;
   try {
     console.info("[contact] Sending contact message to EmailJS.");
     emailResponse = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Origin: emailJsOrigin },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10000),
     });
